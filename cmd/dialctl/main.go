@@ -57,7 +57,7 @@ func run(ctx context.Context, args []string) error {
 	usagePage := flags.String("usage-page", "", "match a HID usage page (hex, e.g. fffd)")
 	duration := flags.Duration("duration", 0, "listen duration or time to observe a temporary setting")
 	flags.Usage = func() {
-		fmt.Fprintln(flags.Output(), "usage: dialctl [flags] listen | send <hex> | buzz [time intensity] | haptic <0-255> | haptic-sweep | probe-settings [button-table|button-write|brightness] | info | caps | led <mode> | standby | hooks <mode> | access")
+		fmt.Fprintln(flags.Output(), "usage: dialctl [flags] listen | send <hex> | buzz [time intensity] | buzz-series [time intensity] | haptic <0-255> | haptic-sweep | probe-settings [button-table|button-write|brightness] | info | caps | led <mode> | standby | hooks <mode> | access")
 		flags.PrintDefaults()
 	}
 	if err := flags.Parse(args); err != nil {
@@ -79,7 +79,7 @@ func run(ctx context.Context, args []string) error {
 		fmt.Printf("Input Monitoring: %s\n", transport.InputMonitoring())
 		return nil
 	}
-	if (command == "haptic-sweep" || command == "probe-settings") && !*gatt {
+	if (command == "haptic-sweep" || command == "probe-settings" || command == "buzz-series") && !*gatt {
 		return fmt.Errorf("%s requires -gatt", command)
 	}
 	page := -1
@@ -115,7 +115,7 @@ func parse(command string, args []string, duration time.Duration) (action, error
 		if len(args) != 1 {
 			return usage()
 		}
-	case "buzz":
+	case "buzz", "buzz-series":
 		if len(args) != 0 && len(args) != 2 {
 			return usage()
 		}
@@ -166,7 +166,10 @@ func parse(command string, args []string, duration time.Duration) (action, error
 			return nil, err
 		}
 		return single(plain), nil
-	case "buzz":
+	case "buzz", "buzz-series":
+		if command == "buzz-series" && len(args) == 0 {
+			return buzzSeries(nil), nil
+		}
 		var pulse uint64 = 10
 		var intensity uint64 = 255
 		if len(args) == 2 {
@@ -180,7 +183,11 @@ func parse(command string, args []string, duration time.Duration) (action, error
 				return nil, err
 			}
 		}
-		return single(proto.Buzz(uint32(pulse), byte(intensity))), nil
+		plain := proto.Buzz(uint32(pulse), byte(intensity))
+		if command == "buzz-series" {
+			return buzzSeries(plain), nil
+		}
+		return single(plain), nil
 	case "standby":
 		if duration == 0 {
 			duration = 200 * time.Second
