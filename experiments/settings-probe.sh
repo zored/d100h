@@ -28,7 +28,7 @@ cat <<'CHECKS'
 CHECKS
 read -r
 
-log=$(mktemp "${TMPDIR:-/tmp}/d100h-settings.XXXXXX.log")
+log=$(mktemp "${TMPDIR:-/tmp}/d100h-settings-log.XXXXXX")
 printf 'Лог: %s\n' "$log"
 printf '%s\n' '[LED-GET] Цветовые режимы и яркость: чтение без keep-alive и с ним.' \
     '[HOOKS] Текущий режим: чтение без keep-alive и с ним.' \

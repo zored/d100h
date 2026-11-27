@@ -36,6 +36,12 @@ Same dial and Mac. Studio remained closed. The GATT connection worked on this ru
 - **Detents:** the dial read back 255 → 64 → 255. It reported 48 turns while set to 64 and none during the initial 255 window. The user described 64 as stronger than “1” and did not find a fine gradient useful. The run did not set strength 1, so it does not establish a comparison between numeric settings 64 and 1.
 - **LED and hooks:** the indicator and hooks GETs echoed type `01` without state; MiniLED GET returned `01 01 43 11` with a zero payload. No LED or hooks setting was written.
 
+### Settings read sweep
+
+Indicator and hooks echoed the GET both with and without keep-alive. MiniLED and brightness returned type `11` with a zero payload; LED effect returned `01 06 11 11 0d` followed by zeros in both modes. The user saw no LED blink, including during the active GATT listen that captured seven turns. These reads do not show which property, if any, drives the lamp above the knob.
+
+Button-function GETs at table indices `00`, `01`, `07`, and `08` returned `2d`, `09`, `0b`, and `43` respectively. Table index `00` is not evidence of a Bluetooth-switch assignment: the event's function code and the settings table index are different fields.
+
 ## GATT input map
 
 Plaintext is `8b 10 <code> <state>`. The first seven rows follow the user's clockwise press order and use the user's position labels.
