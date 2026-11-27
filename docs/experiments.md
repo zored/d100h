@@ -48,6 +48,19 @@ Plaintext is `8b 10 <code> <state>`. The first seven rows follow the user's cloc
 
 All seven buttons produced one press and one release in a fast pass. Three left clicks produced three `8b 10 09 01` frames.
 
+### Bluetooth host switch
+
+**Verified:** during the retry, the user tapped the underside switch twice and saw the slot LED move from 1 to 2. GATT captured two function `00` press/release pairs before the Mac disconnected. The last pair arrived within 1 ms of each other. HID captured empty keyboard/consumer reports but no vendor switch frame. Both transports reported a disconnect.
+
+| Switch event | Plaintext prefix | First encrypted block |
+|---|---|---|
+| Press | `8b 10 00 01` | `dceea96c898f6e8f` |
+| Release | `8b 10 00 00` | `a33128dd47a61869` |
+
+The event identifies the switch, not the active slot: both pairs had identical payloads. The test did not establish which tap changed the slot. No slot GET, host-switch command, or way to assign host switching to another key has been found.
+
+The user tapped back to LED 1. The first two connection checks still found no HID device or connected CoreBluetooth peripheral. Returning to the original LED did not immediately reconnect this Mac.
+
 ## Next run
 
 Build once so macOS permissions apply to the same executable across runs:
@@ -57,7 +70,7 @@ go build -o /tmp/d100h-dialctl ./cmd/dialctl
 /tmp/d100h-dialctl access
 ```
 
-1. Bluetooth host switch: no event code, slot GET, or host-switch command is known. The underside button reportedly cycles slots on a short press and enters pairing on a long press. In a separate run, record the starting slot LED, capture the last GATT/HID reports before one short press, and note the LED and disconnect. Have a way to return to the original slot before testing. A disconnect alone does not prove there was no switch event.
+1. Bluetooth host switch: check for a read-only slot query or a documented way to assign host switching to another key. The captured `8b 10 00 …` messages are events from the dial, not host commands.
 2. For LED and hooks, identify a read that returns the current setting before attempting a SET. The current CLI stops when it receives only an echo.
 
 No firmware, upload-image, set-SN, or set-UUID commands were sent. Raw `send` accepts only listed GETs, keep-alive, and the vibration impulse; reversible writes use the dedicated subcommands.
