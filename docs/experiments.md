@@ -32,7 +32,7 @@ Same dial and Mac. Studio remained closed. The GATT connection worked on this ru
 
 ## GATT input map
 
-Plaintext is `8b 10 <code> <state>`. Codes below use hamdial's logical button numbers; physical positions were not recorded.
+Plaintext is `8b 10 <code> <state>`. Numbers below are hamdial's logical button IDs. The clockwise pass started at an unmarked position and yielded logical IDs `6, 4, 1, 2, 3, 5, 7` (wire codes `06 04 01 02 03 05 08`). The starting button's physical position is unknown.
 
 | Input | Code | State |
 |---|---|---|
