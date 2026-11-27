@@ -30,6 +30,12 @@ Same dial and Mac. Studio remained closed. The GATT connection worked on this ru
 | 8 | **Verified:** standby read 3600 s, then 0 after SET. The 200 s run got 197 heartbeat replies, the last at +200.03 s. Restored 3600 s and confirmed it on a fresh connection. This shows standby 0 stays responsive past 3 minutes; it does not show an improvement over the original 3600 s setting. Sleep read 7200 s and was not changed. |
 | 9 | **Verified:** GATT echoed the hooks GET with type `01`, not a `11` value reply. Original mode unknown; no SET sent. |
 
+### Grouped GATT follow-up
+
+- **Buzz:** sent three pulses without keep-alive, then three with it on the same GATT session, all with time 100 and intensity 255. All six were acknowledged. The user felt one click during the keep-alive series; the other two were not felt. The user did not report a separate count for the first series in this run.
+- **Detents:** the dial read back 255 → 64 → 255. It reported 48 turns while set to 64 and none during the initial 255 window. The user described 64 as stronger than “1” and did not find a fine gradient useful. The run did not set strength 1, so it does not establish a comparison between numeric settings 64 and 1.
+- **LED and hooks:** the indicator and hooks GETs echoed type `01` without state; MiniLED GET returned `01 01 43 11` with a zero payload. No LED or hooks setting was written.
+
 ## GATT input map
 
 Plaintext is `8b 10 <code> <state>`. The first seven rows follow the user's clockwise press order and use the user's position labels.
