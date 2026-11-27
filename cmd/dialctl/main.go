@@ -65,7 +65,7 @@ func run(ctx context.Context, args []string) error {
 	usagePage := flags.String("usage-page", "", "match a HID usage page (hex, e.g. fffd)")
 	duration := flags.Duration("duration", 0, "listen duration or time to observe a temporary setting")
 	flags.Usage = func() {
-		fmt.Fprintln(flags.Output(), "usage: dialctl [flags] listen | send <hex> | buzz [time intensity] | buzz-series [time intensity] | haptic <0-255> | haptic-sweep | probe-settings [button-table|button-write|brightness] | info | caps | led <mode> | standby | hooks <mode> | access")
+		fmt.Fprintln(flags.Output(), "usage: dialctl [flags] listen | send <hex> | buzz [time intensity] | buzz-series [time intensity] | haptic <0-255> | haptic-sweep | probe-settings [button-table|button-write|button-action|brightness] | info | caps | led <mode> | standby | hooks <mode> | access")
 		flags.PrintDefaults()
 	}
 	if err := flags.Parse(args); err != nil {
@@ -153,6 +153,11 @@ func parse(command string, args []string, duration time.Duration) (action, error
 			return probeButtonTable, nil
 		case "button-write":
 			return probeButtonWrite, nil
+		case "button-action":
+			if duration == 0 {
+				duration = 25 * time.Second
+			}
+			return probeButtonAction(duration), nil
 		case "brightness":
 			if duration == 0 {
 				duration = 25 * time.Second
