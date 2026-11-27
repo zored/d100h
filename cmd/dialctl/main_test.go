@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"strings"
 	"testing"
 	"time"
 
@@ -19,9 +20,16 @@ type motorLink struct {
 	strength  byte
 	failGet   bool
 	failApply bool
+	frameSize int
+	afterSend func([]byte)
 }
 
-func (m *motorLink) FrameSize() int                   { return proto.HIDSize }
+func (m *motorLink) FrameSize() int {
+	if m.frameSize != 0 {
+		return m.frameSize
+	}
+	return proto.HIDSize
+}
 func (m *motorLink) Reports() <-chan transport.Report { return m.reports }
 func (m *motorLink) Close()                           {}
 
@@ -40,12 +48,68 @@ func (m *motorLink) Send(frame []byte) error {
 			return errors.New("SET failed after device applied it")
 		}
 	}
-	reply, err := proto.Frame(proto.Motor.Command(plain[3]|0x10, m.strength, 0), proto.HIDSize)
+	response := proto.Motor.Command(plain[3]|0x10, m.strength, 0)
+	reportID := uint32(0xfb)
+	if m.FrameSize() == proto.GATTSize {
+		reportID = 0xfd00
+	}
+	if bytes.HasPrefix(plain, proto.KeepAlive()) {
+		response = append([]byte(nil), plain[:5]...)
+		response[3] |= 0x10
+	}
+	reply, err := proto.Frame(response, m.FrameSize())
 	if err != nil {
 		return err
 	}
-	m.reports <- transport.Report{ID: 0xfb, Data: reply}
+	m.reports <- transport.Report{ID: reportID, Data: reply}
+	if m.afterSend != nil {
+		m.afterSend(plain)
+	}
 	return nil
+}
+
+func TestHapticSweepMovesBothWaysAndRestores(t *testing.T) {
+	link := &motorLink{reports: make(chan transport.Report, 2), strength: 255, frameSize: proto.GATTSize}
+	var strength64Reads int
+	link.afterSend = func(command []byte) {
+		var code byte
+		switch {
+		case bytes.HasPrefix(command, proto.KeepAlive()):
+			code = 0x09
+		case bytes.HasPrefix(command, proto.Motor.Get()) && link.strength == 1:
+			code = 0x0a
+		case bytes.HasPrefix(command, proto.Motor.Get()) && link.strength == 64:
+			strength64Reads++
+			code = 0x09
+			if strength64Reads == 2 {
+				code = 0x07
+			}
+		default:
+			return
+		}
+		frame, err := proto.Frame([]byte{0x8b, 0x10, code, 1}, proto.GATTSize)
+		if err != nil {
+			t.Fatal(err)
+		}
+		link.reports <- transport.Report{ID: 0xfd00, Data: frame}
+	}
+	s := &session{link, json.NewEncoder(io.Discard)}
+	var output bytes.Buffer
+	if err := s.hapticSweep(context.Background(), time.Second, &output); err != nil {
+		t.Fatal(err)
+	}
+	var strengths []byte
+	for _, command := range link.commands {
+		if bytes.HasPrefix(command, proto.Motor.Command(4)) {
+			strengths = append(strengths, command[4])
+		}
+	}
+	if !bytes.Equal(strengths, []byte{64, 1, 64, 255}) || link.strength != 255 {
+		t.Fatalf("writes = %v, final strength = %d", strengths, link.strength)
+	}
+	if !strings.Contains(output.String(), "Проверка «Сила 1»") {
+		t.Fatalf("missing setting read-back in %q", output.String())
+	}
 }
 
 func TestMotorExperimentRestoresOriginal(t *testing.T) {

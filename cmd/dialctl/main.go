@@ -57,7 +57,7 @@ func run(ctx context.Context, args []string) error {
 	usagePage := flags.String("usage-page", "", "match a HID usage page (hex, e.g. fffd)")
 	duration := flags.Duration("duration", 0, "listen duration or time to observe a temporary setting")
 	flags.Usage = func() {
-		fmt.Fprintln(flags.Output(), "usage: dialctl [flags] listen | send <hex> | buzz [time intensity] | haptic <0-255> | info | caps | led <mode> | standby | hooks <mode> | access")
+		fmt.Fprintln(flags.Output(), "usage: dialctl [flags] listen | send <hex> | buzz [time intensity] | haptic <0-255> | haptic-sweep | info | caps | led <mode> | standby | hooks <mode> | access")
 		flags.PrintDefaults()
 	}
 	if err := flags.Parse(args); err != nil {
@@ -78,6 +78,9 @@ func run(ctx context.Context, args []string) error {
 	if command == "access" {
 		fmt.Printf("Input Monitoring: %s\n", transport.InputMonitoring())
 		return nil
+	}
+	if command == "haptic-sweep" && !*gatt {
+		return errors.New("haptic-sweep requires -gatt")
 	}
 	page := -1
 	if *usagePage != "" {
@@ -104,7 +107,7 @@ func parse(command string, args []string, duration time.Duration) (action, error
 	usage := func() (action, error) { return nil, fmt.Errorf("invalid arguments for %s; see dialctl -h", command) }
 
 	switch command {
-	case "access", "listen", "info", "caps", "standby":
+	case "access", "listen", "info", "caps", "standby", "haptic-sweep":
 		if len(args) != 0 {
 			return usage()
 		}
@@ -124,6 +127,11 @@ func parse(command string, args []string, duration time.Duration) (action, error
 		return nil, nil
 	case "listen":
 		return func(ctx context.Context, s *session) error { return s.listen(ctx, duration, true) }, nil
+	case "haptic-sweep":
+		if duration == 0 {
+			duration = 2 * time.Minute
+		}
+		return func(ctx context.Context, s *session) error { return s.hapticSweep(ctx, duration, os.Stdout) }, nil
 	case "info":
 		return queries(proto.Firmware, proto.Hardware, proto.Battery, proto.Charging), nil
 	case "caps":
@@ -302,59 +310,86 @@ func (s *session) listen(ctx context.Context, duration time.Duration, heartbeat 
 }
 
 func temporary(property proto.Property, kind byte, selector, value []byte, duration time.Duration, heartbeat bool) action {
-	return func(ctx context.Context, s *session) (err error) {
-		read := func(ctx context.Context) ([]byte, error) {
-			reply, err := s.exchange(ctx, property.Get(selector...))
-			if err != nil {
-				return nil, err
-			}
-			size := len(selector) + len(value)
-			if len(reply) < size || !bytes.HasPrefix(reply, selector) {
-				return nil, fmt.Errorf("unexpected GET payload %x", reply)
-			}
-			return reply[len(selector):size], nil
-		}
-		write := func(ctx context.Context, data []byte) error {
-			command := property.Command(kind, selector...)
-			_, err := s.exchange(ctx, append(command, data...))
-			if err != nil && !errors.Is(err, errNoReply) {
+	return func(ctx context.Context, s *session) error {
+		return s.withSetting(ctx, property, kind, selector, len(value), func(_ []byte, set func([]byte) error) error {
+			if err := set(value); err != nil {
 				return err
 			}
-			got, err := read(ctx)
-			if err != nil {
-				return err
-			}
-			if !bytes.Equal(got, data) {
-				return fmt.Errorf("read back %x; expected %x", got, data)
-			}
-			return nil
-		}
-		old, err := read(ctx)
-		if err != nil {
-			return fmt.Errorf("read original %x before SET: %w; nothing written", property, err)
-		}
-		restore := append(property.Command(kind, selector...), old...)
-		if _, err := fmt.Fprintf(os.Stderr, "Original %x: %x; restore command %x\n", property, old, restore); err != nil {
-			return fmt.Errorf("log original before SET: %w; nothing written", err)
-		}
-		if bytes.Equal(old, value) {
 			return s.listen(ctx, duration, heartbeat)
+		})
+	}
+}
+
+func (s *session) withSetting(ctx context.Context, property proto.Property, kind byte, selector []byte, valueSize int, run func([]byte, func([]byte) error) error) (err error) {
+	read := func(ctx context.Context) ([]byte, error) {
+		reply, err := s.exchange(ctx, property.Get(selector...))
+		if err != nil {
+			return nil, err
 		}
+		size := len(selector) + valueSize
+		if len(reply) < size || !bytes.HasPrefix(reply, selector) {
+			return nil, fmt.Errorf("unexpected GET payload %x", reply)
+		}
+		return reply[len(selector):size], nil
+	}
+	write := func(ctx context.Context, data []byte) error {
+		command := property.Command(kind, selector...)
+		_, err := s.exchange(ctx, append(command, data...))
+		if err != nil && !errors.Is(err, errNoReply) {
+			return err
+		}
+		got, err := read(ctx)
+		if err != nil {
+			return err
+		}
+		if !bytes.Equal(got, data) {
+			return fmt.Errorf("read back %x; expected %x", got, data)
+		}
+		return nil
+	}
+	old, err := read(ctx)
+	if err != nil {
+		return fmt.Errorf("read original %x before SET: %w; nothing written", property, err)
+	}
+	restore := append(property.Command(kind, selector...), old...)
+	if _, err := fmt.Fprintf(os.Stderr, "Original %x: %x; restore command %x\n", property, old, restore); err != nil {
+		return fmt.Errorf("log original before SET: %w; nothing written", err)
+	}
+	current := old
+	attempted := false
+	defer func() {
+		if !attempted {
+			return
+		}
+		restoreCtx, cancel := context.WithTimeout(context.Background(), 2*replyWindow+time.Second)
+		defer cancel()
+		if bytes.Equal(current, old) {
+			fmt.Fprintf(os.Stderr, "Restored and verified %x: %x\n", property, old)
+			return
+		}
+		if restoreErr := write(restoreCtx, old); restoreErr != nil {
+			err = errors.Join(err, fmt.Errorf("restore %x failed: %w", restore, restoreErr))
+		} else {
+			fmt.Fprintf(os.Stderr, "Restored and verified %x: %x\n", property, old)
+		}
+	}()
+	set := func(value []byte) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		defer func() {
-			restoreCtx, cancel := context.WithTimeout(context.Background(), 2*replyWindow+time.Second)
-			defer cancel()
-			if restoreErr := write(restoreCtx, old); restoreErr != nil {
-				err = errors.Join(err, fmt.Errorf("restore %x failed: %w", restore, restoreErr))
-			} else {
-				fmt.Fprintf(os.Stderr, "Restored and verified %x: %x\n", property, old)
-			}
-		}()
+		if bytes.Equal(current, value) {
+			return nil
+		}
+		if _, err := fmt.Fprintf(os.Stderr, "Before SET %x: %x; requested %x\n", property, current, value); err != nil {
+			return fmt.Errorf("log value before SET: %w; nothing written", err)
+		}
+		attempted = true
+		current = nil
 		if err := write(ctx, value); err != nil {
 			return fmt.Errorf("apply %x: %w", property, err)
 		}
-		return s.listen(ctx, duration, heartbeat)
+		current = value
+		return nil
 	}
+	return run(old, set)
 }
