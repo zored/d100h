@@ -65,7 +65,7 @@ func run(ctx context.Context, args []string) error {
 	usagePage := flags.String("usage-page", "", "match a HID usage page (hex, e.g. fffd)")
 	duration := flags.Duration("duration", 0, "listen duration or time to observe a temporary setting")
 	flags.Usage = func() {
-		fmt.Fprintln(flags.Output(), "usage: dialctl [flags] listen | send <hex> | buzz [time intensity] | buzz-series [time intensity] | haptic <0-255> | haptic-sweep | probe-mode | probe-settings [button-table|button-write|button-action|brightness] | info | caps | led <mode> | standby | hooks <mode> | access")
+		fmt.Fprintln(flags.Output(), "usage: dialctl [flags] tui | listen | send <hex> | buzz [time intensity] | buzz-series [time intensity] | haptic <0-255> | haptic-sweep | probe-mode | probe-settings [button-table|button-write|button-action|brightness] | info | caps | led <mode> | standby | hooks <mode> | access")
 		flags.PrintDefaults()
 	}
 	if err := flags.Parse(args); err != nil {
@@ -87,7 +87,7 @@ func run(ctx context.Context, args []string) error {
 		fmt.Printf("Input Monitoring: %s\n", transport.InputMonitoring())
 		return nil
 	}
-	if (command == "haptic-sweep" || command == "probe-settings" || command == "buzz-series" || command == "probe-mode") && !*gatt {
+	if (command == "haptic-sweep" || command == "probe-settings" || command == "buzz-series" || command == "probe-mode" || command == "tui") && !*gatt {
 		return fmt.Errorf("%s requires -gatt", command)
 	}
 	page := -1
@@ -115,7 +115,7 @@ func parse(command string, args []string, duration time.Duration) (action, error
 	usage := func() (action, error) { return nil, fmt.Errorf("invalid arguments for %s; see dialctl -h", command) }
 
 	switch command {
-	case "access", "listen", "info", "caps", "standby", "haptic-sweep", "probe-mode":
+	case "access", "listen", "info", "caps", "standby", "haptic-sweep", "probe-mode", "tui":
 		if len(args) != 0 {
 			return usage()
 		}
@@ -137,6 +137,8 @@ func parse(command string, args []string, duration time.Duration) (action, error
 	switch command {
 	case "access":
 		return nil, nil
+	case "tui":
+		return runDialTUI, nil
 	case "listen":
 		return func(ctx context.Context, s *session) error { return s.listen(ctx, duration, true) }, nil
 	case "probe-mode":
