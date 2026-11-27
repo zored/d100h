@@ -14,6 +14,22 @@
 | 8 | Standby 0 preserves the vendor channel past 3 minutes | **Verified:** standby GET (`01 01 2c 01`) got no HID reply on page `0xFFFD`; no timer change made. **Assumed:** [rGnng observed heartbeat replies beyond seven minutes](https://github.com/rGnng/UlanziD100HProtocol/blob/main/PROTOCOL.md#sleep-and-standby-timers) with standby 0 on another dial. |
 | 9 | Hooks mode replaces keep-alive | **Verified:** hooks GET (`01 0b 89 01`) got no reply on HID page `0xFFFD`. No SET sent. **Assumed:** hooks mode can replace keep-alive; no events or volume behavior tested. |
 
+## Hands-on follow-up
+
+Same dial and Mac. Studio remained closed. The GATT connection worked on this run: service `1971`, write `FD01`, notify `FD00`. The earlier timeout did not reproduce; its cause is unknown.
+
+| # | Follow-up result |
+|---|---|
+| 1 | **Verified:** the first 35 s eight-block run and the 40 s [hamdial literal-zero tail](https://github.com/ftl/hamdial/blob/master/hidraw.go#L40-L45) run got no callbacks; physical observations were missed. Turning and pressing during an eight-block retry produced five pairs of empty keyboard/consumer reports (`01 00 …` / `02 00 00`), no vendor HID frames, and no Mac volume change per the user. |
+| 2 | **Verified:** GATT returned decrypted replies without a prior heartbeat. With a heartbeat, GATT captured four clockwise events (`8b 10 0a 01`) and knob press/release (`8b 10 07 01` / `8b 10 07 00`). Counterclockwise not confirmed. |
+| 3 | **Verified:** GATT battery/charging GETs replied without a heartbeat. Battery payload begins `8b 10 64 00` (consistent with raw voltage 4235 and battery 100%); charging payload was zero. Buzz and motor-strength writes were also acknowledged without a heartbeat. |
+| 4 | **Verified:** pulse `01 07 33 02 0a 00 00 00 ff` returned `01 07 33 12 0a 00 00 00 ff`, including on three consecutive one-shot retries. The vibration GET payload was zero before and after. Felt pulse and time units unverified. |
+| 5 | **Verified:** motor strength read back as 255, then 64 after SET, then 255 after restore on both attempts. A fresh connection confirmed 255. Change in detent feel unverified. |
+| 6 | **Verified:** GATT echoed both LED GETs (with and without selector `01 00`) with type `01`, not a `11` value reply. Original mode unknown; no SET sent. |
+| 7 | **Verified:** button-function, LED-effect and microphone capability GETs each returned `01`. Actual features were not exercised. |
+| 8 | **Verified:** standby read 3600 s, then 0 after SET. The 200 s run got 197 heartbeat replies, the last at +200.03 s. Restored 3600 s and confirmed it on a fresh connection. This shows standby 0 stays responsive past 3 minutes; it does not show an improvement over the original 3600 s setting. Sleep read 7200 s and was not changed. |
+| 9 | **Verified:** GATT echoed the hooks GET with type `01`, not a `11` value reply. Original mode unknown; no SET sent. |
+
 ## Next run
 
 Build once so macOS permissions apply to the same executable across runs:
@@ -23,9 +39,7 @@ go build -o /tmp/d100h-dialctl ./cmd/dialctl
 /tmp/d100h-dialctl access
 ```
 
-1. With Studio closed and someone at the dial, run `/tmp/d100h-dialctl -usage-page fffd -duration 20s listen`. Turn both ways, press the knob, and watch Mac volume. Note whether vendor reports, ordinary HID reports, or both arrive.
-2. If HID still yields no vendor reports, run `/tmp/d100h-dialctl -gatt info` from the logged-in Mac Terminal and check its Bluetooth permission if it stalls. If it connects, run `-gatt caps` and the read-only motor, LED, standby and hooks GETs. Compare the actual reply bytes against the documented layouts.
-3. With someone holding the dial, run `buzz 10 255` without keep-alive and record whether it pulses. For `haptic 64`, `led <mode>`, and `hooks <mode>`, the CLI reads and logs the original setting before writing, reads back the temporary value, then restores and verifies the original. A missing or mismatched initial GET stops the test before any SET. Use the same transport that returned the GET.
-4. On a working GATT channel, compare `-gatt -duration 200s listen` against `-gatt standby` while idle. Compare heartbeat reply timestamps past 180 s, and check the final read-back of the original timer.
+1. Use `/tmp/d100h-dialctl -gatt -duration 20s listen` with Studio closed. Check counterclockwise and buttons 1–7 before relying on the full event table. Compare Mac volume with the heartbeat on and off.
+2. For LED and hooks, identify a read that returns the current setting before attempting a SET. The current CLI stops when it receives only an echo.
 
 No firmware, upload-image, set-SN, or set-UUID commands were sent. Raw `send` accepts only listed GETs, keep-alive, and the vibration impulse; reversible writes use the dedicated subcommands.
