@@ -20,6 +20,7 @@ type motorLink struct {
 	strength  byte
 	failGet   bool
 	failApply bool
+	rejectSet bool
 	frameSize int
 	afterSend func([]byte)
 }
@@ -42,13 +43,13 @@ func (m *motorLink) Send(frame []byte) error {
 	if plain[3] == 1 && m.failGet {
 		return errors.New("GET failed")
 	}
-	if plain[3] == 4 {
+	if plain[3] == 4 && !m.rejectSet {
 		m.strength = plain[4]
 		if m.failApply && m.strength == 64 {
 			return errors.New("SET failed after device applied it")
 		}
 	}
-	response := proto.Motor.Command(plain[3]|0x10, m.strength, 0)
+	response := proto.Property(plain).Command(plain[3]|0x10, m.strength, 0)
 	reportID := uint32(0xfb)
 	if m.FrameSize() == proto.GATTSize {
 		reportID = 0xfd00
@@ -66,6 +67,29 @@ func (m *motorLink) Send(frame []byte) error {
 		m.afterSend(plain)
 	}
 	return nil
+}
+
+func TestBrightnessProbeReportsRejectedWriteAndVerifiesOriginal(t *testing.T) {
+	link := &motorLink{reports: make(chan transport.Report, 1), rejectSet: true}
+	var output bytes.Buffer
+	if err := probeBrightness(time.Second)(context.Background(), &session{link, json.NewEncoder(&output)}); err != nil {
+		t.Fatal(err)
+	}
+	want := [][]byte{
+		{1, 6, 0x20, 1, 0, 0}, {1, 6, 0x20, 4, 1, 0}, {1, 6, 0x20, 1, 0, 0},
+		{1, 6, 0x20, 4, 0, 0}, {1, 6, 0x20, 1, 0, 0},
+	}
+	if len(link.commands) != len(want) {
+		t.Fatalf("commands = %x; want %x", link.commands, want)
+	}
+	for i, command := range link.commands {
+		if !bytes.Equal(command, want[i]) {
+			t.Fatalf("command %d = %x; want %x", i, command, want[i])
+		}
+	}
+	if !strings.Contains(output.String(), `"status":"not_applied"`) {
+		t.Fatalf("missing rejected status: %s", output.String())
+	}
 }
 
 func TestHapticSweepMovesBothWaysAndRestores(t *testing.T) {

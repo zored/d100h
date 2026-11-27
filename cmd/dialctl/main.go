@@ -25,6 +25,14 @@ const replyWindow = 1500 * time.Millisecond
 
 var errNoReply = errors.New("no matching reply")
 
+type settingReadbackMismatch struct {
+	actual, expected []byte
+}
+
+func (e *settingReadbackMismatch) Error() string {
+	return fmt.Sprintf("read back %x; expected %x", e.actual, e.expected)
+}
+
 type session struct {
 	transport.ITransport
 	out *json.Encoder
@@ -371,7 +379,7 @@ func (s *session) withSetting(ctx context.Context, property proto.Property, kind
 			return err
 		}
 		if !bytes.Equal(got, data) {
-			return fmt.Errorf("read back %x; expected %x", got, data)
+			return &settingReadbackMismatch{actual: got, expected: data}
 		}
 		return nil
 	}

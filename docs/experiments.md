@@ -46,6 +46,10 @@ Indicator and hooks echoed the GET both with and without keep-alive. MiniLED and
 
 Button-function GETs at table indices `00`, `01`, `07`, and `08` returned `2d`, `09`, `0b`, and `43` respectively. Table index `00` is not evidence of a Bluetooth-switch assignment: the event's function code and the settings table index are different fields.
 
+The write sweep read all 13 button indices and temporarily changed index `01` from `09` to `0b`. A GET confirmed the change and a second GET confirmed restoration to `09`. No button was pressed to test the changed action.
+
+Brightness `01 06 20` read as 0. The dial acknowledged SET 100 (hex `64`), but a separate GET still returned 0. Restoration to 0 was verified. This run did not establish whether the device accepts a smaller brightness value or uses this property for the upper lamp.
+
 ## GATT input map
 
 Plaintext is `8b 10 <code> <state>`. The first seven rows follow the user's clockwise press order and use the user's position labels.

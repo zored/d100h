@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/binary"
+	"errors"
 	"fmt"
 	"time"
 
@@ -75,12 +76,16 @@ func probeButtonWrite(ctx context.Context, s *session) error {
 
 func probeBrightness(duration time.Duration) action {
 	return func(ctx context.Context, s *session) error {
-		return s.withSetting(ctx, proto.Brightness, 0x04, nil, 1, func(original []byte, set func([]byte) error) error {
-			target := byte(100)
+		var rejected *settingReadbackMismatch
+		err := s.withSetting(ctx, proto.Brightness, 0x04, nil, 1, func(original []byte, set func([]byte) error) error {
+			target := byte(1)
 			if original[0] == target {
-				target = 1
+				target = 2
 			}
 			if err := set([]byte{target}); err != nil {
+				if errors.As(err, &rejected) {
+					return nil
+				}
 				return err
 			}
 			if err := s.out.Encode(record{Phase: fmt.Sprintf("LED-BRIGHT / яркость %d подтверждена, смотри на верхний LED", target)}); err != nil {
@@ -88,5 +93,15 @@ func probeBrightness(duration time.Duration) action {
 			}
 			return s.listen(ctx, duration, false)
 		})
+		if err != nil {
+			return err
+		}
+		if rejected != nil {
+			return s.out.Encode(record{
+				Phase:  fmt.Sprintf("LED-BRIGHT / запросили %d, прочитали %d; исходная яркость проверена", rejected.expected[0], rejected.actual[0]),
+				Status: "not_applied",
+			})
+		}
+		return nil
 	}
 }

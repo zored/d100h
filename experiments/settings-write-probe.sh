@@ -2,11 +2,11 @@
 set -euo pipefail
 
 if [[ ${1:-} == --help || ${1:-} == -h ]]; then
-    printf '%s\n' "Использование: $0"
+    printf '%s\n' "Использование: $0 [--led-only]"
     exit 0
 fi
-if (( $# != 0 )); then
-    printf '%s\n' "Использование: $0" >&2
+if (( $# > 1 )) || [[ -n ${1:-} && ${1:-} != --led-only ]]; then
+    printf '%s\n' "Использование: $0 [--led-only]" >&2
     exit 2
 fi
 
@@ -24,10 +24,12 @@ fi
 log=$(mktemp "${TMPDIR:-/tmp}/d100h-settings-write-log.XXXXXX")
 printf 'Пришли в чат лог: %s\n' "$log"
 printf '%s\n' 'Не нажимай кнопки диска до конца прогона. Исходные значения считываются до записи и проверяются после восстановления.'
-printf '%s\n' '[BTN-TABLE] Чтение назначений 00–0C.' | tee "$log"
-"$temp_dir/dialctl" -gatt probe-settings button-table 2>&1 | tee -a "$log"
-printf '%s\n' '[BTN-WRITE] Временно меняем и восстанавливаем назначение индекса 01. Кнопки не нажимай.' | tee -a "$log"
-"$temp_dir/dialctl" -gatt probe-settings button-write 2>&1 | tee -a "$log"
+if [[ ${1:-} != --led-only ]]; then
+    printf '%s\n' '[BTN-TABLE] Чтение назначений 00–0C.' | tee -a "$log"
+    "$temp_dir/dialctl" -gatt probe-settings button-table 2>&1 | tee -a "$log"
+    printf '%s\n' '[BTN-WRITE] Временно меняем и восстанавливаем назначение индекса 01. Кнопки не нажимай.' | tee -a "$log"
+    "$temp_dir/dialctl" -gatt probe-settings button-write 2>&1 | tee -a "$log"
+fi
 printf '%s\n' '[LED-BRIGHT] Посмотри на верхний LED и нажми Enter. Затем 25 секунд наблюдай, изменились ли цвет или яркость.'
 read -r
 printf '%s\n' '[LED-BRIGHT] Временная яркость и проверка восстановления.' | tee -a "$log"
