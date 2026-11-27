@@ -32,14 +32,19 @@ Same dial and Mac. Studio remained closed. The GATT connection worked on this ru
 
 ## GATT input map
 
-Plaintext is `8b 10 <code> <state>`. Numbers below are hamdial's logical button IDs. The clockwise pass started at an unmarked position and yielded logical IDs `6, 4, 1, 2, 3, 5, 7` (wire codes `06 04 01 02 03 05 08`). The starting button's physical position is unknown.
+Plaintext is `8b 10 <code> <state>`. The first seven rows follow the user's clockwise press order and use the user's position labels.
 
-| Input | Code | State |
-|---|---|---|
-| Buttons 1–6 | `01`–`06` | `01` press, `00` release |
-| Button 7 | `08` | `01` press, `00` release |
-| Knob press | `07` | `01` press, `00` release |
-| Turn left / right | `09` / `0a` | `01` per click |
+| Input | hamdial ID | Wire code | State |
+|---|---|---|---|
+| Left side, down | 6 | `06` | `01` press, `00` release |
+| Left side, up | 4 | `04` | `01` press, `00` release |
+| Top, left | 1 | `01` | `01` press, `00` release |
+| Top, middle | 2 | `02` | `01` press, `00` release |
+| Top, down | 3 | `03` | `01` press, `00` release |
+| Right side, up | 5 | `05` | `01` press, `00` release |
+| Right side, down | 7 | `08` | `01` press, `00` release |
+| Knob press | 8 | `07` | `01` press, `00` release |
+| Turn left / right | — | `09` / `0a` | `01` per click |
 
 All seven buttons produced one press and one release in a fast pass. Three left clicks produced three `8b 10 09 01` frames.
 
