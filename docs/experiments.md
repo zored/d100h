@@ -63,7 +63,7 @@ The user tapped back to LED 1. The first two connection checks still found no HI
 
 After the user paired the dial again, macOS exposed it as HID `FFF1:0082` and the GATT standby GET returned 3600 s. No keep-alive or setting writes were used to verify recovery.
 
-A subsequent 75 s GATT listen received 74 keep-alive replies and no input events. Whether the knob was turned or pressed during the window was not confirmed, so this run verifies the GATT heartbeat but not input after re-pairing.
+A 75 s GATT listen received 74 keep-alive replies and no input events; the user missed that window. In the retry, the user turned left, turned right, and pressed the knob. GATT captured `8b 10 09 01`, `8b 10 0a 01`, `8b 10 07 01`, and `8b 10 07 00`, confirming knob input after re-pairing.
 
 ## Next run
 
