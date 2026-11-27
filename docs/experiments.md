@@ -70,6 +70,12 @@ Plaintext is `8b 10 <code> <state>`. The first seven rows follow the user's cloc
 
 All seven buttons produced one press and one release in a fast pass. Three left clicks produced three `8b 10 09 01` frames.
 
+### Vendor mode and movement resolution
+
+With only the GATT keep-alive running, the final check captured two GATT turns and zero HID volume reports. Before and after keep-alive, the same dial sent HID Volume Down (`00ea`). The knob press and release arrived 1.1 ms apart during the hold check; the run did not provide separate game-style button-down timing. A fresh GATT connection answered the battery GET without re-pairing.
+
+The resolution probe returned `WheelEnable = 0` and `WheelLevel = 1`; neither setting was changed. The first phase, intended for rocking within one detent, produced nine ordinary direction frames (five left, four right). The second phase produced exactly three right and three left frames. Neither phase showed an angle, fractional delta, or another movement report. Whether the first phase crossed a physical detent is unconfirmed, so it shows that the observed stream is discrete, not where its physical thresholds lie.
+
 ### Bluetooth host switch
 
 **Verified:** during the retry, the user tapped the underside switch twice and saw the slot LED move from 1 to 2. GATT captured two function `00` press/release pairs before the Mac disconnected. The last pair arrived within 1 ms of each other. HID captured empty keyboard/consumer reports but no vendor switch frame. Both transports reported a disconnect.
