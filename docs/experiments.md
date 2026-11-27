@@ -21,7 +21,7 @@ Same dial and Mac. Studio remained closed. The GATT connection worked on this ru
 | # | Follow-up result |
 |---|---|
 | 1 | **Verified:** the first 35 s eight-block run and the 40 s [hamdial literal-zero tail](https://github.com/ftl/hamdial/blob/master/hidraw.go#L40-L45) run got no callbacks; physical observations were missed. Turning and pressing during an eight-block retry produced five pairs of empty keyboard/consumer reports (`01 00 …` / `02 00 00`) and no vendor HID frames. The user confirmed that turning did not change Mac volume with the heartbeat running, and did change volume after it stopped. |
-| 2 | **Verified:** GATT returned decrypted replies without a prior heartbeat. With a heartbeat, GATT captured four clockwise events (`8b 10 0a 01`) and knob press/release (`8b 10 07 01` / `8b 10 07 00`). Counterclockwise not confirmed. |
+| 2 | **Verified:** GATT returned decrypted replies without a prior heartbeat. With a heartbeat, GATT captured both turns and press/release for the knob and all seven buttons. All event codes matched hamdial. |
 | 3 | **Verified:** GATT battery/charging GETs replied without a heartbeat. Battery payload begins `8b 10 64 00` (consistent with raw voltage 4235 and battery 100%); charging payload was zero. Buzz and motor-strength writes were also acknowledged without a heartbeat. |
 | 4 | **Verified:** pulse `01 07 33 02 0a 00 00 00 ff` returned `01 07 33 12 0a 00 00 00 ff`, including on three consecutive one-shot retries. The vibration GET payload was zero before and after. The user felt detents while turning, not distinct pulses with the knob held still. Physical impulse and time units remain unverified. |
 | 5 | **Verified:** motor strength read back as 255, then 64 after SET, then 255 after restore on both attempts. A fresh connection confirmed 255. User missed the retry at 64; change in detent feel unverified. |
@@ -29,6 +29,19 @@ Same dial and Mac. Studio remained closed. The GATT connection worked on this ru
 | 7 | **Verified:** button-function, LED-effect and microphone capability GETs each returned `01`. Actual features were not exercised. |
 | 8 | **Verified:** standby read 3600 s, then 0 after SET. The 200 s run got 197 heartbeat replies, the last at +200.03 s. Restored 3600 s and confirmed it on a fresh connection. This shows standby 0 stays responsive past 3 minutes; it does not show an improvement over the original 3600 s setting. Sleep read 7200 s and was not changed. |
 | 9 | **Verified:** GATT echoed the hooks GET with type `01`, not a `11` value reply. Original mode unknown; no SET sent. |
+
+## GATT input map
+
+Plaintext is `8b 10 <code> <state>`. Codes below use hamdial's logical button numbers; physical positions were not recorded.
+
+| Input | Code | State |
+|---|---|---|
+| Buttons 1–6 | `01`–`06` | `01` press, `00` release |
+| Button 7 | `08` | `01` press, `00` release |
+| Knob press | `07` | `01` press, `00` release |
+| Turn left / right | `09` / `0a` | `01` per click |
+
+All seven buttons produced one press and one release in a fast pass. Three left clicks produced three `8b 10 09 01` frames.
 
 ## Next run
 
@@ -39,7 +52,7 @@ go build -o /tmp/d100h-dialctl ./cmd/dialctl
 /tmp/d100h-dialctl access
 ```
 
-1. Use `/tmp/d100h-dialctl -gatt -duration 20s listen` with Studio closed. Check counterclockwise and buttons 1–7 before relying on the full event table.
+1. Bluetooth host switch: no event code, slot GET, or host-switch command is known. The underside button reportedly cycles slots on a short press and enters pairing on a long press. In a separate run, record the starting slot LED, capture the last GATT/HID reports before one short press, and note the LED and disconnect. Have a way to return to the original slot before testing. A disconnect alone does not prove there was no switch event.
 2. For LED and hooks, identify a read that returns the current setting before attempting a SET. The current CLI stops when it receives only an echo.
 
 No firmware, upload-image, set-SN, or set-UUID commands were sent. Raw `send` accepts only listed GETs, keep-alive, and the vibration impulse; reversible writes use the dedicated subcommands.
