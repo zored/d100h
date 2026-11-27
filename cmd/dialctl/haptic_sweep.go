@@ -71,7 +71,7 @@ func (s *session) hapticSweep(ctx context.Context, duration time.Duration, out i
 
 func stepMotorStrength(current uint16, direction string) uint16 {
 	next := current
-	for _, level := range [...]uint16{0, 1, 64, 255} {
+	for _, level := range [...]uint16{64, 255} {
 		if direction == "cw" && level > current {
 			return level
 		}

@@ -76,11 +76,11 @@ func TestHapticSweepMovesBothWaysAndRestores(t *testing.T) {
 		switch {
 		case bytes.HasPrefix(command, proto.KeepAlive()):
 			code = 0x09
-		case bytes.HasPrefix(command, proto.Motor.Get()) && link.strength == 1:
-			code = 0x0a
+		case bytes.HasPrefix(command, proto.Motor.Get()) && link.strength == 255 && strength64Reads == 1:
+			code = 0x09
 		case bytes.HasPrefix(command, proto.Motor.Get()) && link.strength == 64:
 			strength64Reads++
-			code = 0x09
+			code = 0x0a
 			if strength64Reads == 2 {
 				code = 0x07
 			}
@@ -104,10 +104,10 @@ func TestHapticSweepMovesBothWaysAndRestores(t *testing.T) {
 			strengths = append(strengths, command[4])
 		}
 	}
-	if !bytes.Equal(strengths, []byte{64, 1, 64, 255}) || link.strength != 255 {
+	if !bytes.Equal(strengths, []byte{64, 255, 64, 255}) || link.strength != 255 {
 		t.Fatalf("writes = %v, final strength = %d", strengths, link.strength)
 	}
-	if !strings.Contains(output.String(), "Проверка «Сила 1»") {
+	if !strings.Contains(output.String(), "Проверка «Сила 64»") || !strings.Contains(output.String(), "Проверка «Сила 255»") {
 		t.Fatalf("missing setting read-back in %q", output.String())
 	}
 }
