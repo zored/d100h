@@ -61,6 +61,8 @@ The event identifies the switch, not the active slot: both pairs had identical p
 
 The user tapped back to LED 1. The first two connection checks still found no HID device or connected CoreBluetooth peripheral. Returning to the original LED did not immediately reconnect this Mac.
 
+After the user paired the dial again, macOS exposed it as HID `FFF1:0082` and the GATT standby GET returned 3600 s. No keep-alive or setting writes were used to verify recovery.
+
 ## Next run
 
 Build once so macOS permissions apply to the same executable across runs:
