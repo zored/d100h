@@ -36,6 +36,10 @@ Same dial and Mac. Studio remained closed. The GATT connection worked on this ru
 - **Detents:** the dial read back 255 → 64 → 255. It reported 48 turns while set to 64 and none during the initial 255 window. The user described 64 as stronger than “1” and did not find a fine gradient useful. The run did not set strength 1, so it does not establish a comparison between numeric settings 64 and 1.
 - **LED and hooks:** the indicator and hooks GETs echoed type `01` without state; MiniLED GET returned `01 01 43 11` with a zero payload. No LED or hooks setting was written.
 
+### Blind vibration comparison
+
+With GATT keep-alive active, all 12 vibration requests were acknowledged: three each for time 100 or 600 and intensity 100 or 255. The no-pulse control had the same 11 keep-alive replies as each active round. The user felt no stationary vibration and felt detents only when turning; the log recorded one turn in the no-pulse control. The tested settings did not reproduce the isolated click from the earlier run. This establishes no felt response for these combinations, not that every firmware or command lacks the feature.
+
 ### Settings read sweep
 
 Indicator and hooks echoed the GET both with and without keep-alive. MiniLED and brightness returned type `11` with a zero payload; LED effect returned `01 06 11 11 0d` followed by zeros in both modes. The user saw no LED blink, including during the active GATT listen that captured seven turns. These reads do not show which property, if any, drives the lamp above the knob.
