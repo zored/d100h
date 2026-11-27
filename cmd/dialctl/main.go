@@ -57,7 +57,7 @@ func run(ctx context.Context, args []string) error {
 	usagePage := flags.String("usage-page", "", "match a HID usage page (hex, e.g. fffd)")
 	duration := flags.Duration("duration", 0, "listen duration or time to observe a temporary setting")
 	flags.Usage = func() {
-		fmt.Fprintln(flags.Output(), "usage: dialctl [flags] listen | send <hex> | buzz [time intensity] | haptic <0-255> | haptic-sweep | info | caps | led <mode> | standby | hooks <mode> | access")
+		fmt.Fprintln(flags.Output(), "usage: dialctl [flags] listen | send <hex> | buzz [time intensity] | haptic <0-255> | haptic-sweep | probe-settings | info | caps | led <mode> | standby | hooks <mode> | access")
 		flags.PrintDefaults()
 	}
 	if err := flags.Parse(args); err != nil {
@@ -79,8 +79,8 @@ func run(ctx context.Context, args []string) error {
 		fmt.Printf("Input Monitoring: %s\n", transport.InputMonitoring())
 		return nil
 	}
-	if command == "haptic-sweep" && !*gatt {
-		return errors.New("haptic-sweep requires -gatt")
+	if (command == "haptic-sweep" || command == "probe-settings") && !*gatt {
+		return fmt.Errorf("%s requires -gatt", command)
 	}
 	page := -1
 	if *usagePage != "" {
@@ -107,7 +107,7 @@ func parse(command string, args []string, duration time.Duration) (action, error
 	usage := func() (action, error) { return nil, fmt.Errorf("invalid arguments for %s; see dialctl -h", command) }
 
 	switch command {
-	case "access", "listen", "info", "caps", "standby", "haptic-sweep":
+	case "access", "listen", "info", "caps", "standby", "haptic-sweep", "probe-settings":
 		if len(args) != 0 {
 			return usage()
 		}
@@ -132,6 +132,8 @@ func parse(command string, args []string, duration time.Duration) (action, error
 			duration = 2 * time.Minute
 		}
 		return func(ctx context.Context, s *session) error { return s.hapticSweep(ctx, duration, os.Stdout) }, nil
+	case "probe-settings":
+		return probeSettings, nil
 	case "info":
 		return queries(proto.Firmware, proto.Hardware, proto.Battery, proto.Charging), nil
 	case "caps":
