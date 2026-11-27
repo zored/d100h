@@ -100,5 +100,6 @@ go build -o /tmp/d100h-dialctl ./cmd/dialctl
 
 1. Bluetooth host switch: check for a read-only slot query or a documented way to assign host switching to another key. The captured `8b 10 00 …` messages are events from the dial, not host commands.
 2. For LED and hooks, identify a read that returns the current setting before attempting a SET. The current CLI stops when it receives only an echo.
+3. For knob resolution, run `experiments/knob-resolution-probe.sh`. It reads `WheelEnable` and `WheelLevel`, then records motion within one detent and six deliberate detent crossings. The known GATT turn frames contain direction only; the test checks whether any other frame reports motion between detents.
 
 No firmware, upload-image, set-SN, or set-UUID commands were sent. Raw `send` accepts only listed GETs, keep-alive, and the vibration impulse; reversible writes use the dedicated subcommands.

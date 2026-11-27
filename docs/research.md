@@ -127,7 +127,7 @@ Headers read from the builders' first `mov`/`movk` pair (read, not tested on the
 | `01 01 42 01/02`, `01 01 2c 01/02`, `01 01 0d 01/00` | sleep time, standby time, standby status | standby 0 keeps the vendor channel alive |
 | `01 06 40 01/04` | motor strength (u16) | detent strength 0–255 |
 | `01 07 33 01/02` | motor vibration params (time u32, intensity u8); same prop as long-press page up/down (`04`) | impulse? |
-| `01 06 42 00`, `01 01 34 01` | wheel level, wheel enable | knob sensitivity |
+| `01 06 42 01/00`, `01 01 34 01` | get/set wheel level, get wheel enable | SDK builders verified; effect on D100H resolution unknown |
 | `01 06 10`, `01 06 31`, `01 06 50` `01/04` | button func (one/all), shortcut table | offline mapping stored in the dial |
 | `01 0b 88 01/04` | indicator light: mode, all-on brightness, per-LED type/time/breathe/brightness | status LED |
 | `01 01 43 01/04`, `01 01 44 00` | DialMiniLed params, heartbeat | LED (another dial model?) |

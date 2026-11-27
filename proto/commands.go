@@ -79,7 +79,7 @@ func CheckRawCommand(plain []byte) error {
 					return nil
 				}
 			case Hooks, ButtonSupport, LEDSupport, MicSupport, Battery, Charging, Firmware, Hardware, Serial,
-				MAC, Sleep, Standby, StandbyStatus, Motor, Vibration, WheelEnable, ButtonFunctions, MiniLED, LEDEffect, Brightness:
+				MAC, Sleep, Standby, StandbyStatus, Motor, Vibration, WheelLevel, WheelEnable, ButtonFunctions, MiniLED, LEDEffect, Brightness:
 				if len(params) == 0 {
 					return nil
 				}
