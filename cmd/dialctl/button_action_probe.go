@@ -90,18 +90,23 @@ func waitConsumerUsage(ctx context.Context, reports <-chan transport.Report, win
 			if report.Err != nil {
 				return 0, report.Err
 			}
-			if report.ID != 0x02 {
-				continue
-			}
-			data := report.Data
-			if len(data) == 3 && data[0] == 0x02 {
-				data = data[1:]
-			}
-			if len(data) == 2 {
-				if usage := binary.LittleEndian.Uint16(data); usage != 0 {
-					return usage, nil
-				}
+			if usage := consumerUsage(report); usage != 0 {
+				return usage, nil
 			}
 		}
 	}
+}
+
+func consumerUsage(report transport.Report) uint16 {
+	if report.ID != 0x02 {
+		return 0
+	}
+	data := report.Data
+	if len(data) == 3 && data[0] == 0x02 {
+		data = data[1:]
+	}
+	if len(data) != 2 {
+		return 0
+	}
+	return binary.LittleEndian.Uint16(data)
 }
