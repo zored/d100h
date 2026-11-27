@@ -48,7 +48,7 @@ Button-function GETs at table indices `00`, `01`, `07`, and `08` returned `2d`, 
 
 The write sweep read all 13 button indices and temporarily changed index `01` from `09` to `0b`. A GET confirmed the change and a second GET confirmed restoration to `09`. No button was pressed to test the changed action.
 
-Brightness `01 06 20` read as 0. The dial acknowledged SET 100 (hex `64`), but a separate GET still returned 0. Restoration to 0 was verified. This run did not establish whether the device accepts a smaller brightness value or uses this property for the upper lamp.
+Brightness `01 06 20` read as 0. The dial acknowledged SET 100 (hex `64`) and SET 1 (two retries), but a separate GET still returned 0 after each SET. Restoration to 0 was verified each time, and the user saw no LED change in the LED-only retry. This property did not control the upper lamp in the tested combinations; no other LED property was written.
 
 ## GATT input map
 
