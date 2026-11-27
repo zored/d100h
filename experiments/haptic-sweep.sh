@@ -11,9 +11,12 @@ if (( $# > 1 )); then
 fi
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
+source experiments/log-path.sh
+log=$(new_experiment_log haptic-sweep)
+printf 'Лог: %s\n' "$log"
 temp_dir=$(mktemp -d "${TMPDIR:-/tmp}/d100h-haptic.XXXXXX")
 trap 'rm -f "$temp_dir/dialctl"; rmdir "$temp_dir"' EXIT
-go build -o "$temp_dir/dialctl" ./cmd/dialctl
+go build -o "$temp_dir/dialctl" ./cmd/dialctl 2>&1 | tee -a "$log"
 
 processes=$(ps -ax -o comm=)
 if printf '%s\n' "$processes" | grep -i 'ulanzi.*studio' >/dev/null; then
@@ -29,5 +32,5 @@ cat <<'CHECKS'
 Нижнюю кнопку Bluetooth не нажимай.
 CHECKS
 
-"$temp_dir/dialctl" -gatt -duration "${1:-2m}" haptic-sweep
-printf '%s\n' 'Проверка «Восстановление» завершена.'
+"$temp_dir/dialctl" -gatt -duration "${1:-2m}" haptic-sweep 2>&1 | tee -a "$log"
+printf '%s\n' 'Проверка «Восстановление» завершена. Пришли в чат ощущения на 64 и 255.'

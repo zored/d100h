@@ -11,9 +11,12 @@ if (( $# > 1 )) || [[ -n ${1:-} && ${1:-} != --led-only ]]; then
 fi
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
+source experiments/log-path.sh
+log=$(new_experiment_log settings-write-probe)
+printf 'Лог: %s\n' "$log"
 temp_dir=$(mktemp -d "${TMPDIR:-/tmp}/d100h-settings-write.XXXXXX")
 trap 'rm -f "$temp_dir/dialctl"; rmdir "$temp_dir"' EXIT
-go build -o "$temp_dir/dialctl" ./cmd/dialctl
+go build -o "$temp_dir/dialctl" ./cmd/dialctl 2>&1 | tee -a "$log"
 
 processes=$(ps -ax -o comm=)
 if printf '%s\n' "$processes" | grep -i 'ulanzi.*studio' >/dev/null; then
@@ -21,8 +24,6 @@ if printf '%s\n' "$processes" | grep -i 'ulanzi.*studio' >/dev/null; then
     exit 1
 fi
 
-log=$(mktemp "${TMPDIR:-/tmp}/d100h-settings-write-log.XXXXXX")
-printf 'Пришли в чат лог: %s\n' "$log"
 printf '%s\n' 'Не нажимай кнопки диска до конца прогона. Исходные значения считываются до записи и проверяются после восстановления.'
 if [[ ${1:-} != --led-only ]]; then
     printf '%s\n' '[BTN-TABLE] Чтение назначений 00–0C.' | tee -a "$log"
@@ -34,4 +35,4 @@ printf '%s\n' '[LED-BRIGHT] Посмотри на верхний LED и нажм
 read -r
 printf '%s\n' '[LED-BRIGHT] Временная яркость и проверка восстановления.' | tee -a "$log"
 "$temp_dir/dialctl" -gatt -duration 25s probe-settings brightness 2>&1 | tee -a "$log"
-printf 'Пришли наблюдение LED-BRIGHT и лог: %s\n' "$log"
+printf '%s\n' 'Пришли в чат наблюдение LED-BRIGHT.'

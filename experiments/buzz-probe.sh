@@ -11,9 +11,12 @@ if (( $# != 0 )); then
 fi
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
+source experiments/log-path.sh
+log=$(new_experiment_log buzz-probe)
+printf 'Лог: %s\n' "$log"
 temp_dir=$(mktemp -d "${TMPDIR:-/tmp}/d100h-buzz.XXXXXX")
 trap 'rm -f "$temp_dir/dialctl"; rmdir "$temp_dir"' EXIT
-go build -o "$temp_dir/dialctl" ./cmd/dialctl
+go build -o "$temp_dir/dialctl" ./cmd/dialctl 2>&1 | tee -a "$log"
 
 processes=$(ps -ax -o comm=)
 if printf '%s\n' "$processes" | grep -i 'ulanzi.*studio' >/dev/null; then
@@ -21,8 +24,6 @@ if printf '%s\n' "$processes" | grep -i 'ulanzi.*studio' >/dev/null; then
     exit 1
 fi
 
-log=$(mktemp "${TMPDIR:-/tmp}/d100h-buzz-log.XXXXXX")
-printf 'Лог: %s\n' "$log"
 cat <<'CHECKS'
 [КОНТРОЛЬ] Поверни крутилку на один щелчок и отметь, чувствуются ли обычные детенты.
 Затем держи корпус неподвижно: не крути и не нажимай.
@@ -50,4 +51,4 @@ round C 100 255
 round D 600 255
 round E 100 100
 
-printf '\nПришли в чат результаты КОНТРОЛЬ, A–E и путь к логу: %s\n' "$log"
+printf '\nПришли в чат результаты КОНТРОЛЬ и A–E.\n'

@@ -11,9 +11,12 @@ if (( $# != 0 )); then
 fi
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
+source experiments/log-path.sh
+log=$(new_experiment_log settings-probe)
+printf 'Лог: %s\n' "$log"
 temp_dir=$(mktemp -d "${TMPDIR:-/tmp}/d100h-settings.XXXXXX")
 trap 'rm -f "$temp_dir/dialctl"; rmdir "$temp_dir"' EXIT
-go build -o "$temp_dir/dialctl" ./cmd/dialctl
+go build -o "$temp_dir/dialctl" ./cmd/dialctl 2>&1 | tee -a "$log"
 
 processes=$(ps -ax -o comm=)
 if printf '%s\n' "$processes" | grep -i 'ulanzi.*studio' >/dev/null; then
@@ -28,16 +31,14 @@ cat <<'CHECKS'
 CHECKS
 read -r
 
-log=$(mktemp "${TMPDIR:-/tmp}/d100h-settings-log.XXXXXX")
-printf 'Лог: %s\n' "$log"
 printf '%s\n' '[LED-GET] Цветовые режимы и яркость: чтение без keep-alive и с ним.' \
     '[HOOKS] Текущий режим: чтение без keep-alive и с ним.' \
     '[BT-GET] Чтение назначений нескольких кнопок, без смены слота.'
-"$temp_dir/dialctl" -gatt probe-settings 2>&1 | tee "$log"
+"$temp_dir/dialctl" -gatt probe-settings 2>&1 | tee -a "$log"
 
 printf '%s\n' '[LED-2] Верхняя лампочка с keep-alive. Нажми Enter, когда диск будет под рукой.'
 read -r
 printf '%s\n' 'Следующие 25 секунд: смотри на лампочку, поверни на щелчок и нажми крутилку.'
 "$temp_dir/dialctl" -gatt -duration 25s listen 2>&1 | tee -a "$log"
 
-printf 'Пришли в чат наблюдения LED-1 и LED-2, а также лог: %s\n' "$log"
+printf '%s\n' 'Пришли в чат наблюдения LED-1 и LED-2.'

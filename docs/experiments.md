@@ -48,6 +48,8 @@ Button-function GETs at table indices `00`, `01`, `07`, and `08` returned `2d`, 
 
 The write sweep read all 13 button indices and temporarily changed index `01` from `09` to `0b`. A GET confirmed the change and a second GET confirmed restoration to `09`. No button was pressed to test the changed action.
 
+The follow-up pressed the same top-left button in all three phases. Passive HID read Previous Track (`00b6`), then Mute (`00e2`) while the remap was active, then Previous Track again after the original assignment was restored and verified. This confirms the setting changes the actual HID action.
+
 Brightness `01 06 20` read as 0. The dial acknowledged SET 100 (hex `64`) and SET 1 (two retries), but a separate GET still returned 0 after each SET. Restoration to 0 was verified each time, and the user saw no LED change in the LED-only retry. This property did not control the upper lamp in the tested combinations; no other LED property was written.
 
 ## GATT input map
@@ -86,6 +88,8 @@ After the user paired the dial again, macOS exposed it as HID `FFF1:0082` and th
 A 75 s GATT listen received 74 keep-alive replies and no input events; the user missed that window. In the retry, the user turned left, turned right, and pressed the knob. GATT captured `8b 10 09 01`, `8b 10 0a 01`, `8b 10 07 01`, and `8b 10 07 00`, confirming knob input after re-pairing.
 
 ## Next run
+
+Experiment scripts write the latest run to `.experiment-logs/<script-name>.log` at the repository root. Logs stay local and are not tracked by Git. Report what you saw or felt; the log path stays the same.
 
 Build once so macOS permissions apply to the same executable across runs:
 

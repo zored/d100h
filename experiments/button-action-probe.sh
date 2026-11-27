@@ -11,9 +11,12 @@ if (( $# != 0 )); then
 fi
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
+source experiments/log-path.sh
+log=$(new_experiment_log button-action-probe)
+printf 'Лог: %s\n' "$log"
 temp_dir=$(mktemp -d "${TMPDIR:-/tmp}/d100h-button.XXXXXX")
 trap 'rm -f "$temp_dir/dialctl"; rmdir "$temp_dir"' EXIT
-go build -o "$temp_dir/dialctl" ./cmd/dialctl
+go build -o "$temp_dir/dialctl" ./cmd/dialctl 2>&1 | tee -a "$log"
 
 processes=$(ps -ax -o comm=)
 if printf '%s\n' "$processes" | grep -i 'ulanzi.*studio' >/dev/null; then
@@ -21,8 +24,6 @@ if printf '%s\n' "$processes" | grep -i 'ulanzi.*studio' >/dev/null; then
     exit 1
 fi
 
-log=$(mktemp "${TMPDIR:-/tmp}/d100h-button-log.XXXXXX")
-printf 'Лог: %s\n' "$log"
 cat <<'CHECKS'
 [BTN-BASELINE] Верхняя левая кнопка до изменения.
 [BTN-REMAPPED] Та же кнопка после временной смены назначения на Mute.
@@ -34,5 +35,5 @@ cat <<'CHECKS'
 CHECKS
 read -r
 
-"$temp_dir/dialctl" -gatt -duration 25s probe-settings button-action 2>&1 | tee "$log"
-printf 'Пришли строки BTN-* или путь к логу: %s\n' "$log"
+"$temp_dir/dialctl" -gatt -duration 25s probe-settings button-action 2>&1 | tee -a "$log"
+printf '%s\n' 'Готово. Сообщи в чат, что прогон завершён.'
