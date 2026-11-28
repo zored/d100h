@@ -3,6 +3,18 @@
 Minimal user-space driver for the Ulanzi D100H dial (KEHWIN `Dial_Lite`, VID `0xFFF1`, PID `0x0082`): macOS first, Windows next, Linux if cheap.
 Go library + `dialctl` CLI + TUI. No Ulanzi Studio, no kernel driver.
 
+## Battery (Windows and macOS)
+
+On Windows, pair **Ulanzi Dial** in Bluetooth settings. Wake the dial and run:
+
+```sh
+go run ./cmd/dialctl -gatt battery
+```
+
+The command prints one JSON object, for example `{"percent":100}`. It reads the
+vendor GATT service without sending a keep-alive or changing dial settings.
+Windows uses its built-in WinRT BLE stack. The USB HID transport requires macOS.
+
 ## TUI (macOS)
 
 Connect the dial and close Ulanzi Studio. From a terminal:
